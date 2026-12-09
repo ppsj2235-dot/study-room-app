@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}개인정보 수집·이용 동의 - {{ academy_name }}{% endblock %}
+{% block content %}
+<style>
+  .consent-wrap { max-width: 640px; margin: 0 auto; }
+  .consent-wrap h1 { font-size: 22px; margin: 4px 0 8px; }
+  .consent-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 12px 0 18px; }
+  .consent-table th, .consent-table td { border: 1px solid #E4DEC9; padding: 9px 11px; text-align: left; vertical-align: top; }
+  .consent-table th { background: #F7F4EC; white-space: nowrap; width: 96px; }
+  .consent-check { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1.5px solid #E4DEC9; border-radius: 12px; margin-bottom: 10px; cursor: pointer; font-size: 14px; line-height: 1.6; }
+  .consent-check input { margin-top: 4px; width: 18px; height: 18px; flex-shrink: 0; }
+  .consent-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+</style>
+<div class="consent-wrap">
+  <section class="card">
+    <h1>개인정보 수집·이용 동의</h1>
+    <p class="muted">{{ academy_name }} 서비스를 이용하시려면 아래 내용을 확인하고 동의해 주세요. 한 번만 동의하시면 됩니다.</p>
+
+    <table class="consent-table">
+      <tr><th>수집 항목</th><td>학부모 이름·아이디, 학생 이름, 학생의 시험 점수와 문항별 정오 결과(성적표), 알림을 켠 기기의 알림 수신 정보</td></tr>
+      <tr><th>이용 목적</th><td>로그인, 우리 아이의 성적표·알림장 제공, 알림장 등록·원비 납부일 알림 발송</td></tr>
+      <tr><th>보유 기간</th><td>수강 기간 동안 보유하며, 삭제 요청 또는 계정 삭제 시 지체 없이 파기</td></tr>
+    </table>
+    <p class="muted" style="font-size:12.5px;">동의를 거부하실 수 있으나, 동의하지 않으면 서비스를 이용하실 수 없습니다. 자세한 내용은 <a href="{{ url_for('privacy') }}" target="_blank" rel="noopener">개인정보처리방침</a>에서 확인하세요.</p>
+
+    <form method="post" action="{{ url_for('consent') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="next" value="{{ next_url }}" />
+      <label class="consent-check">
+        <input type="checkbox" name="agree_collect" value="1" required />
+        <span><b>(필수)</b> 위 내용과 같이 학부모 본인의 개인정보를 수집·이용하는 데 동의합니다.</span>
+      </label>
+      <label class="consent-check">
+        <input type="checkbox" name="agree_child" value="1" required />
+        <span><b>(필수)</b> 법정대리인(학부모)으로서, 자녀의 이름·성적 등 개인정보를 위 목적으로 수집·이용하는 데 동의합니다.</span>
+      </label>
+      <div class="consent-actions">
+        <button type="submit" class="btn btn-primary">동의하고 시작하기</button>
+      </div>
+    </form>
+    <form method="post" action="{{ url_for('logout') }}" style="margin-top:10px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-small">동의하지 않고 로그아웃</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
