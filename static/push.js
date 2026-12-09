@@ -52,7 +52,7 @@
     show('알림장이 올라오거나 원비 납부일이 되면 알려드려요.');
     setBtn('알림 켜기', function () {
       btn.disabled = true;
-      // 아이폰은 '직접 눌러은 동작' 안에서만 허용 창이 뜨기 때문에 여기서 바로 요청합니다.
+      // 아이폰은 '직접 누른 동작' 안에서만 허용 창이 뜨기 때문에 여기서 바로 요청합니다.
       Notification.requestPermission().then(function (perm) {
         if (perm !== 'granted') {
           show('알림이 허용되지 않았어요. 휴대폰 설정에서 이 앱의 알림을 허용해 주세요.');
