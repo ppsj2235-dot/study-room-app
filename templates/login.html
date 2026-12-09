@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+{% include "_pwa_head.html" %}
 <style>
   * { box-sizing: border-box; }
   html, body {
@@ -368,7 +369,7 @@
         <button type="submit" class="login-btn" id="loginBtn">로그인</button>
       </form>
 
-      <p class="login-help">계정이 없으신가요? <b>담당 선생님</b>에게 문의해<br/>아이디와 비밀번호를 발급받아주세요.</p>
+      <p class="login-help">계정이 없으신가요? <b>담당 선생님</b>에게 문의해<br/>아이디와 비밀번호를 발급받아주세요.<br/><a href="{{ url_for('privacy') }}" style="color:#9a9ea6;">개인정보처리방침</a> · <a href="{{ url_for('install') }}" style="color:#9a9ea6;">앱 설치 안내</a></p>
     </div>
   </div>
 </div>
