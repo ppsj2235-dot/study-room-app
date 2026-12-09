@@ -39,6 +39,7 @@
         <th>마지막 수정</th>
         <th>미리보기 / 편집</th>
         <th>다운로드</th>
+        <th>알림</th>
         <th>삭제</th>
       </tr>
     </thead>
@@ -50,6 +51,13 @@
         <td>{{ n.updated_at }}</td>
         <td><a href="{{ url_for('newsletter_edit', newsletter_id=n.id) }}">편집하기</a></td>
         <td><a href="{{ url_for('newsletter_download', newsletter_id=n.id) }}">이미지 다운로드</a></td>
+        <td>
+          <form method="post" action="{{ url_for('newsletter_notify', newsletter_id=n.id) }}" class="inline-form"
+                onsubmit="return confirm('{{ n.year }}년 {{ n.month }}월 알림장 알림을 알림 켠 학부모님께 보낼까요?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-small">알림 보내기</button>
+          </form>
+        </td>
         <td>
           <form method="post" action="{{ url_for('newsletter_delete', newsletter_id=n.id) }}" class="inline-form"
                 onsubmit="return confirm('{{ n.year }}년 {{ n.month }}월 알림장을 삭제할까요?');">
