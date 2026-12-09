@@ -665,3 +665,12 @@ padding: 16px 18px; gap: 14px;
 .card { overflow-x: auto; }
 .table { min-width: 480px; }
 }
+
+/* ---- 앱 설치 / 알림 / 개인정보 링크 ---- */
+[hidden] { display: none !important; }
+.side-legal { font-size: 11.5px; margin: 0 4px 8px; display: flex; gap: 10px; flex-wrap: wrap; }
+.side-legal a { color: var(--muted); text-decoration: none; }
+.main-legal { margin: 36px 0 6px; font-size: 12px; text-align: center; color: var(--muted); }
+.main-legal a { color: var(--muted); }
+@media (max-width: 900px) { .side-legal { display: none; } }
+@media (min-width: 901px) { .main-legal { display: none; } }
