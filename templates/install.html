@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}앱 설치 안내 - {{ academy_name }}{% endblock %}
+{% block content %}{{ self.public_content() }}{% endblock %}
+{% block public_content %}
+<style>
+  .inst { max-width: 720px; margin: 0 auto; padding: 4px 4px 40px; color: #24291F; line-height: 1.8; font-size: 15px; }
+  .inst h1 { font-size: 24px; margin: 6px 0 6px; }
+  .inst .lead { color: #5B5844; margin: 0 0 18px; }
+  .inst-card { background: #fff; border: 1px solid #E9E4D2; border-radius: 16px; padding: 20px 20px 14px; margin-bottom: 16px; }
+  .inst-card h2 { font-size: 18px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .inst-card ol { margin: 8px 0 8px; padding-left: 22px; }
+  .inst-card li { margin: 8px 0; }
+  .inst .tag { display: inline-block; background: #E7F7EF; color: #0d6b4f; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 2px 10px; }
+  .inst .warn { background: #FFF6E0; border: 1px solid #F0DDA8; color: #6a5311; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; margin: 12px 0; }
+  .inst .qr { text-align: center; }
+  .inst .qr-box { width: 220px; height: 220px; margin: 0 auto; border: 1px solid #E9E4D2; border-radius: 12px; overflow: hidden; }
+  .inst .qr-box svg { width: 100%; height: 100%; display: block; }
+  .inst .done { display: none; background: #E7F7EF; color: #0d6b4f; border-radius: 12px; padding: 12px 14px; font-weight: 700; margin-bottom: 16px; }
+  .inst kbd { background: #F3ECD8; border-radius: 6px; padding: 1px 7px; font-family: inherit; font-weight: 700; }
+</style>
+<div class="inst">
+  <h1>{{ academy_name }} 앱처럼 설치하기</h1>
+  <p class="lead">휴대폰 바탕화면에 아이콘을 만들어 두면 앱처럼 바로 열 수 있고, 알림장 등록과 원비 납부일 알림도 받을 수 있어요. 스토어에서 받는 앱이 아니라 <b>무료</b>로, 1분이면 끝나요.</p>
+
+  <div class="done" id="inst-done">이미 앱으로 열려 있어요. 로그인한 뒤 '알림 켜기'를 눌러주세요.</div>
+
+  <div class="inst-card">
+    <h2><span class="tag">아이폰</span> 사파리(Safari)로 설치</h2>
+    <ol>
+      <li>이 페이지를 <b>사파리(Safari)</b>로 열어주세요. 카카오톡·네이버 앱 안에서 열었다면 <kbd>Safari로 열기</kbd>를 눌러주세요.</li>
+      <li>화면 아래(또는 위)의 <b>공유 버튼</b>(네모에서 화살표가 올라가는 모양)을 눌러요.</li>
+      <li>메뉴를 올려서 <kbd>홈 화면에 추가</kbd>를 누르고, 오른쪽 위 <kbd>추가</kbd>를 눌러요.</li>
+      <li>홈 화면에 생긴 <b>{{ academy_name }}</b> 아이콘으로 열어서 로그인해요.</li>
+      <li>첫 화면의 <kbd>알림 켜기</kbd>를 누르고 <kbd>허용</kbd>을 눌러요.</li>
+    </ol>
+    <div class="warn">아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림이 켜져요. 사파리 주소창으로 열어서는 알림 버튼이 나오지 않아요. iOS 16.4 이상이 필요해요.</div>
+  </div>
+
+  <div class="inst-card">
+    <h2><span class="tag">갤럭시 · 안드로이드</span> 크롬으로 설치</h2>
+    <ol>
+      <li>이 페이지를 <b>크롬(Chrome)</b> 또는 삼성 인터넷으로 열어주세요. 카카오톡 안에서 열었다면 오른쪽 위 <kbd>⋮</kbd> → <kbd>다른 브라우저로 열기</kbd>를 눌러주세요.</li>
+      <li>오른쪽 위 <kbd>⋮</kbd> 메뉴에서 <kbd>앱 설치</kbd> 또는 <kbd>홈 화면에 추가</kbd>를 눌러요.</li>
+      <li>홈 화면에 생긴 <b>{{ academy_name }}</b> 아이콘으로 열어서 로그인해요.</li>
+      <li>첫 화면의 <kbd>알림 켜기</kbd>를 누르고 <kbd>허용</kbd>을 눌러요.</li>
+    </ol>
+  </div>
+
+  {% if qr %}
+  <div class="inst-card qr">
+    <h2 style="justify-content:center;">QR코드로 열기</h2>
+    <p style="margin:6px 0 12px;">휴대폰 카메라로 아래 QR을 찍으면 이 안내 페이지가 열려요.</p>
+    <div class="qr-box">{{ qr|safe }}</div>
+    <p class="muted" style="font-size:12.5px; margin-top:10px;">{{ site_url }}/install</p>
+  </div>
+  {% endif %}
+
+  <div class="inst-card">
+    <h2>자주 묻는 질문</h2>
+    <p><b>비용이 드나요?</b><br />아니요, 무료예요.</p>
+    <p><b>알림이 안 와요.</b><br />① 홈 화면 아이콘으로 열었는지(아이폰), ② '알림 켜기'를 눌러 허용했는지, ③ 휴대폰 설정 &gt; 알림에서 {{ academy_name }} 알림이 켜져 있는지 확인해 주세요.</p>
+    <p><b>앱을 지우고 싶어요.</b><br />일반 앱처럼 홈 화면 아이콘을 길게 눌러 삭제하시면 돼요.</p>
+    <p><b>어떤 정보가 저장되나요?</b><br /><a href="{{ url_for('privacy') }}">개인정보처리방침</a>에서 확인하실 수 있어요.</p>
+  </div>
+</div>
+<script>
+  (function () {
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if (standalone) document.getElementById('inst-done').style.display = 'block';
+  })();
+</script>
+{% endblock %}
