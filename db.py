@@ -284,3 +284,52 @@ def init_db():
             )
             """
         )
+
+        # ---- 앱(홈 화면 추가) / 푸시 알림 / 개인정보 동의 ----
+        # 앱 설정 값 (납부일, 개인정보 보호책임자 정보, 푸시용 서버 키 등). skey 하나당 한 줄.
+        cur.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS app_settings (
+                id {_PK},
+                skey TEXT UNIQUE NOT NULL,
+                svalue TEXT,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        # 알림을 켠 기기 목록 (한 사람이 여러 기기에서 켤 수 있음. endpoint는 기기마다 고유)
+        cur.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS push_subscriptions (
+                id {_PK},
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                endpoint TEXT UNIQUE NOT NULL,
+                p256dh TEXT NOT NULL,
+                auth TEXT NOT NULL,
+                user_agent TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        # 개인정보 수집·이용 동의 기록 (누가, 어떤 버전에, 언제 동의했는지)
+        cur.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS consents (
+                id {_PK},
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                version TEXT NOT NULL,
+                consented_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(user_id, version)
+            )
+            """
+        )
+        # 자동 알림(원비 납부일 등)을 같은 날 중복 발송하지 않기 위한 기록
+        cur.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS push_log (
+                id {_PK},
+                log_key TEXT UNIQUE NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
