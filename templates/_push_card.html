@@ -1,0 +1,14 @@
+<div class="card" id="push-box" data-key="{{ vapid_public_key }}" data-csrf="{{ csrf_token() }}" data-install="{{ url_for('install') }}">
+  <div class="card-title-row">
+    <div class="card-title">
+      <div class="ic-badge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg></div>
+      <h2>알림 설정</h2>
+    </div>
+  </div>
+  <div class="card-desc" style="margin-left:0; font-size:13.5px;" id="push-msg">알림 상태를 확인하고 있어요…</div>
+  <div style="margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <button type="button" class="btn btn-primary" id="push-btn" hidden></button>
+    <a class="muted" style="font-size:12.5px;" href="{{ url_for('install') }}">앱처럼 설치하는 방법</a>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='push.js') }}" defer></script>
