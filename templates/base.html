@@ -7,6 +7,7 @@
 <title>{% block title %}{{ academy_name }}{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+{% include "_pwa_head.html" %}
 </head>
 <body class="{{ 'has-sidebar' if current_user else '' }}">
 {% if current_user %}
@@ -37,6 +38,9 @@
 <a class="side-link {{ 'active' if request.endpoint in ('reports_list', 'report_preview', 'report_download') else '' }}" href="{{ url_for('reports_list') }}">
 <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></span>성적표
 </a>
+<a class="side-link {{ 'active' if request.endpoint == 'app_settings' else '' }}" href="{{ url_for('app_settings') }}">
+<span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg></span>앱·알림 설정
+</a>
 {% else %}
 <a class="side-link {{ 'active' if request.endpoint == 'parent_dashboard' else '' }}" href="{{ url_for('parent_dashboard') }}">
 <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-6h4v6"/></svg></span>홈
@@ -56,6 +60,7 @@
 <div class="side-user-role">{{ '원장 · 관리자' if current_user.is_admin else (current_user.student_name ~ ' 학부모' if current_user.student_name else '학부모') }}</div>
 </div>
 </div>
+<div class="side-legal"><a href="{{ url_for('privacy') }}">개인정보처리방침</a><a href="{{ url_for('install') }}">앱 설치 안내</a></div>
 <form method="post" action="{{ url_for('logout') }}" class="side-logout-form">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 <button type="submit" class="side-logout">
@@ -77,6 +82,7 @@
 {% endwith %}
 
 {% block content %}{% endblock %}
+<div class="main-legal"><a href="{{ url_for('privacy') }}">개인정보처리방침</a> · <a href="{{ url_for('install') }}">앱 설치 안내</a></div>
 </main>
 {% else %}
 <div class="public-shell">
@@ -95,7 +101,7 @@
 {% block public_content %}{% endblock %}
 </main>
 <footer class="footer">
-<p>&copy; {{ academy_name }}</p>
+<p>&copy; {{ academy_name }} · <a href="{{ url_for('privacy') }}">개인정보처리방침</a> · <a href="{{ url_for('install') }}">앱 설치 안내</a></p>
 </footer>
 </div>
 {% endif %}
