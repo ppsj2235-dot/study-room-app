@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}앱·알림 설정 - {{ academy_name }}{% endblock %}
+{% block content %}
+<div class="nl-header-row">
+  <h1 class="page-title">앱·알림 설정</h1>
+</div>
+
+<div id="push-wrap">
+  {% include "_push_card.html" %}
+</div>
+
+<section class="card">
+  <h2>알림 현황</h2>
+  <p class="muted">알림을 켠 학부모: <b>{{ subscribed_parents }}명</b> · 내 계정으로 알림을 켠 기기: <b>{{ my_devices }}대</b></p>
+  <p class="muted">알림은 학부모님이 앱에서 '알림 켜기'를 눌러야 받을 수 있어요. 설치 안내는 <a href="{{ url_for('install') }}" target="_blank" rel="noopener">설치 안내 페이지</a>(QR 포함)를 학부모님께 보내주세요.</p>
+  <form method="post" action="{{ url_for('app_test_push') }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <button type="submit" class="btn">내 기기로 테스트 알림 보내기</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>원비 납부일 알림</h2>
+  <p class="muted">납부일 하루 전과 당일 오전 9시 이후에 알림을 켠 모든 학부모님께 자동으로 알림이 가요. 납부일이 없으면 알림은 가지 않아요.</p>
+  <form method="post" action="{{ url_for('app_settings') }}" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <label>
+      매월 납부일 (1~31일)
+      <input type="number" name="payment_day" min="1" max="31" value="{{ s.payment_day }}" placeholder="예: 5" />
+    </label>
+    <label style="display:flex; align-items:center; gap:8px;">
+      <input type="checkbox" name="payment_reminder_on" value="1" {{ 'checked' if s.payment_reminder_on == '1' else '' }} />
+      원비 납부일 자동 알림 사용
+    </label>
+    <label>
+      개인정보 보호책임자 이름 (개인정보처리방침에 표시)
+      <input type="text" name="officer_name" value="{{ s.officer_name }}" maxlength="60" />
+    </label>
+    <label>
+      개인정보 문의 연락처 (전화 또는 이메일)
+      <input type="text" name="officer_contact" value="{{ s.officer_contact }}" maxlength="120" />
+    </label>
+    <button type="submit" class="btn btn-primary">저장</button>
+  </form>
+</section>
+{% endblock %}
