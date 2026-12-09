@@ -1,0 +1,15 @@
+<link rel="manifest" href="{{ url_for('pwa_manifest') }}" />
+<meta name="theme-color" content="#0E3B2C" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="{{ academy_name }}" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('pwa_icon', name='favicon-32.png') }}" />
+<link rel="apple-touch-icon" href="{{ url_for('pwa_icon', name='apple-touch-icon.png') }}" />
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js').catch(function () {});
+    });
+  }
+</script>
