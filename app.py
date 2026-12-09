@@ -2,6 +2,7 @@ import base64
 import os
 import secrets
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from functools import wraps
@@ -26,6 +27,7 @@ import models
 import models_newsletter as nl
 import models_report as rpt
 import models_scores as scores
+import pwa
 from content_bank import suggest_director_message, suggest_quote
 from db import init_db
 from newsletter_calendar import parse_day_ranges
@@ -43,10 +45,13 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SESSION_COOKIE_SECURE", "0") == "1"
 
-# 30분 동안 활동(요청)이 없으면 자동 로그아웃됩니다. login()에서 session.permanent = True로
-# 설정하고, SESSION_REFRESH_EACH_REQUEST(기본값 True)에 의해 매 요청마다 만료 시각이
-# 30분 뒤로 갱신되기 때문에, "계속 쓰는 동안은 로그인 유지 / 30분간 조용하면 로그아웃"이 됩니다.
-app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=30)
+# 로그인 유지 기간
+# - 학부모: 앱처럼 쓸 수 있도록 마지막 사용 후 30일간 로그인이 유지됩니다.
+#   (알림을 눌렀을 때 매번 다시 로그인하지 않게 하기 위함)
+# - 관리자: 보안을 위해 30분 동안 활동이 없으면 자동 로그아웃됩니다. (아래 load_logged_in_user 참고)
+# 쿠키 자체의 만료는 30일로 두고, 관리자만 서버에서 따로 30분 무활동을 검사합니다.
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
+ADMIN_IDLE_SECONDS = 30 * 60
 
 ACADEMY_NAME = os.environ.get("ACADEMY_NAME", "우리 공부방")
 
@@ -76,6 +81,15 @@ bootstrap()
 def load_logged_in_user():
     user_id = session.get("user_id")
     g.user = models.get_user_by_id(user_id) if user_id else None
+    if g.user is not None and g.user.is_admin:
+        now = int(time.time())
+        last = session.get("last_seen")
+        if last is not None and now - last > ADMIN_IDLE_SECONDS:
+            session.clear()
+            g.user = None
+            flash("30분 동안 사용하지 않아 자동으로 로그아웃되었습니다.", "error")
+        else:
+            session["last_seen"] = now
 
 @app.context_processor
 def inject_globals():
@@ -168,8 +182,9 @@ def login():
             return render_template("login.html"), 401
 
         session.clear()
-        session.permanent = True  # 30분간 활동 없으면 자동 로그아웃 (PERMANENT_SESSION_LIFETIME 참고)
+        session.permanent = True  # 학부모는 30일, 관리자는 30분 무활동 시 로그아웃 (위 설정 참고)
         session["user_id"] = user.id
+        session["last_seen"] = int(time.time())
         flash(f"{user.name}님, 환영합니다.", "success")
 
         next_url = request.args.get("next")
@@ -856,6 +871,16 @@ def forbidden(e):
 @app.errorhandler(404)
 def not_found(e):
     return render_template("error.html", code=404, message="페이지를 찾을 수 없습니다."), 404
+
+# 홈 화면 추가(앱) / 푸시 알림 / 개인정보 동의 기능 연결 (pwa.py 참고)
+pwa.register(
+    app,
+    login_required=login_required,
+    admin_required=admin_required,
+    check_csrf=check_csrf,
+    nl=nl,
+    academy_name=ACADEMY_NAME,
+)
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
