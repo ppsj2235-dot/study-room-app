@@ -42,6 +42,10 @@ KST = timezone(timedelta(hours=9))
 # 모든 학부모에게 동의 화면이 다시 한 번 나옵니다.
 CONSENT_VERSION = "2026-12"
 
+# 앱 아이콘 디자인(pwa_icons.py)을 바꾸면 이 숫자를 하나 올려주세요. 아이콘 주소 뒤에
+# ?v=숫자 가 붙어서, 기기가 예전 이미지를 재사용하지 않고 새 아이콘을 받아가요.
+ICON_VERSION = "2"
+
 SITE_URL = os.environ.get("SITE_URL", "https://study-room-app-2.onrender.com")
 VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", SITE_URL)
 
@@ -255,6 +259,11 @@ def register(app, *, login_required, admin_required, check_csrf, nl, academy_nam
         return redirect(url_for("consent", next=request.path))
 
     # ---- 앱 설치용 파일 ----
+    def icon_url(name):
+        return url_for("pwa_icon", name=name, v=ICON_VERSION)
+
+    app.jinja_env.globals["icon_url"] = icon_url
+
     @app.route("/manifest.webmanifest")
     def pwa_manifest():
         data = {
@@ -270,9 +279,9 @@ def register(app, *, login_required, admin_required, check_csrf, nl, academy_nam
             "background_color": "#0E3B2C",
             "theme_color": "#0E3B2C",
             "icons": [
-                {"src": url_for("pwa_icon", name="icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
-                {"src": url_for("pwa_icon", name="icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
-                {"src": url_for("pwa_icon", name="icon-maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+                {"src": icon_url("icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                {"src": icon_url("icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                {"src": icon_url("icon-maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
             ],
         }
         resp = make_response(json.dumps(data, ensure_ascii=False))
