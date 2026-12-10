@@ -29,6 +29,7 @@ import models_report as rpt
 import models_scores as scores
 import models_students as ms
 import pwa
+import security
 import students
 from content_bank import suggest_director_message, suggest_quote
 from db import init_db
@@ -65,7 +66,9 @@ def bootstrap():
     admin_username = os.environ.get("ADMIN_USERNAME")
     admin_password = os.environ.get("ADMIN_PASSWORD")
     if admin_username and admin_password:
-        if not models.username_exists(admin_username):
+        # 관리자가 아이디를 바꿨을 수 있으므로, 관리자 계정이 하나라도 있으면 다시 만들지 않습니다.
+        # (그렇지 않으면 옛 아이디가 환경변수의 옛 비밀번호로 되살아날 수 있어요)
+        if not models.username_exists(admin_username) and not ms.any_admin_exists():
             models.create_user(
                 username=admin_username,
                 password=admin_password,
@@ -902,6 +905,13 @@ def not_found(e):
 students.register(
     app,
     login_required=login_required,
+    admin_required=admin_required,
+    check_csrf=check_csrf,
+)
+
+# 보안 헤더 / 관리자 2차 비밀번호(로그인 잠금 해제) (security.py 참고)
+security.register(
+    app,
     admin_required=admin_required,
     check_csrf=check_csrf,
 )
