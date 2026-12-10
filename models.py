@@ -1,3 +1,5 @@
+import time
+
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from db import db_cursor
@@ -15,6 +17,7 @@ class User:
         # 학생 코드는 관리자 화면에서만 보여줍니다. (학부모 화면에는 노출하지 않음)
         self.student_code = row["student_code"] if "student_code" in keys else None
         self.must_change_password = bool(row["must_change_password"]) if "must_change_password" in keys else False
+        self.temp_password_at = row["temp_password_at"] if "temp_password_at" in keys else None
         self.created_at = row["created_at"]
 
     @property
@@ -45,10 +48,11 @@ def create_user(username, password, role, name, student_name=None, student_code=
     with db_cursor(commit=True) as cur:
         cur.execute(
             """
-            INSERT INTO users (username, password_hash, role, name, student_name, student_code, must_change_password)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO users (username, password_hash, role, name, student_name, student_code, must_change_password, temp_password_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (username, password_hash, role, name, student_name, student_code, 1 if must_change else 0),
+            (username, password_hash, role, name, student_name, student_code,
+             1 if must_change else 0, int(time.time()) if must_change else None),
         )
         return cur.lastrowid
 
