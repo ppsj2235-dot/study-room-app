@@ -363,3 +363,5 @@ def init_db():
         # 학부모 계정이 어느 학생(코드)의 자료를 보는지 / 임시 비밀번호로 로그인 중인지
         _add_column(cur, "users", "student_code", "TEXT")
         _add_column(cur, "users", "must_change_password", "INTEGER NOT NULL DEFAULT 0")
+        # 임시 비밀번호를 발급한 시각(초 단위 시간값). 14일 안에 안 바꾸면 계정이 잠깁니다.
+        _add_column(cur, "users", "temp_password_at", "BIGINT")
