@@ -298,7 +298,7 @@ def register(app, *, login_required, admin_required, check_csrf, nl, academy_nam
             abort(404)
         resp = make_response(data)
         resp.headers["Content-Type"] = "image/png"
-        resp.headers["Cache-Control"] = "public, max-age=604800"
+        resp.headers["Cache-Control"] = "public, max-age=3600"
         return resp
 
     # ---- 공개 안내 페이지 ----
