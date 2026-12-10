@@ -11,6 +11,10 @@ class User:
         self.role = row["role"]
         self.name = row["name"]
         self.student_name = row["student_name"]
+        keys = row.keys()
+        # 학생 코드는 관리자 화면에서만 보여줍니다. (학부모 화면에는 노출하지 않음)
+        self.student_code = row["student_code"] if "student_code" in keys else None
+        self.must_change_password = bool(row["must_change_password"]) if "must_change_password" in keys else False
         self.created_at = row["created_at"]
 
     @property
@@ -36,15 +40,15 @@ def verify_password(user, password):
     return check_password_hash(user.password_hash, password)
 
 
-def create_user(username, password, role, name, student_name=None):
+def create_user(username, password, role, name, student_name=None, student_code=None, must_change=False):
     password_hash = generate_password_hash(password)
     with db_cursor(commit=True) as cur:
         cur.execute(
             """
-            INSERT INTO users (username, password_hash, role, name, student_name)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO users (username, password_hash, role, name, student_name, student_code, must_change_password)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (username, password_hash, role, name, student_name),
+            (username, password_hash, role, name, student_name, student_code, 1 if must_change else 0),
         )
         return cur.lastrowid
 
