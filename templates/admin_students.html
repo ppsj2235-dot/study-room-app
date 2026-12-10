@@ -89,7 +89,7 @@
 <td>{{ s.name }}</td>
 <td>{{ s.username or '계정 없음' }}</td>
 <td>{{ s.parent_name or '-' }}</td>
-<td>{% if s.user_id %}{{ '변경 전(임시)' if s.must_change_password else '변경 완료' }}{% else %}-{% endif %}</td>
+<td>{{ s.pw_label if s.user_id else '-' }}</td>
 </tr>
 {% endfor %}
 </tbody>
