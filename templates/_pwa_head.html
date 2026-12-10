@@ -4,8 +4,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="{{ academy_name }}" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('pwa_icon', name='favicon-32.png') }}" />
-<link rel="apple-touch-icon" href="{{ url_for('pwa_icon', name='apple-touch-icon.png') }}" />
+<link rel="icon" type="image/png" sizes="32x32" href="{{ icon_url('favicon-32.png') }}" />
+<link rel="apple-touch-icon" href="{{ icon_url('apple-touch-icon.png') }}" />
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
