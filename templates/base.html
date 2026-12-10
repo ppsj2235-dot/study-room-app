@@ -38,6 +38,9 @@
 <a class="side-link {{ 'active' if request.endpoint in ('reports_list', 'report_preview', 'report_download') else '' }}" href="{{ url_for('reports_list') }}">
 <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></span>성적표
 </a>
+<a class="side-link {{ 'active' if request.endpoint in ('admin_students', 'admin_students_import') else '' }}" href="{{ url_for('admin_students') }}">
+<span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 5h5M16 9h5M17 13h4"/></svg></span>학생 관리
+</a>
 <a class="side-link {{ 'active' if request.endpoint == 'app_settings' else '' }}" href="{{ url_for('app_settings') }}">
 <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg></span>앱·알림 설정
 </a>
@@ -60,7 +63,7 @@
 <div class="side-user-role">{{ '원장 · 관리자' if current_user.is_admin else (current_user.student_name ~ ' 학부모' if current_user.student_name else '학부모') }}</div>
 </div>
 </div>
-<div class="side-legal"><a href="{{ url_for('privacy') }}">개인정보처리방침</a><a href="{{ url_for('install') }}">앱 설치 안내</a></div>
+<div class="side-legal"><a href="{{ url_for('privacy') }}">개인정보처리방침</a><a href="{{ url_for('install') }}">앱 설치 안내</a>{% if not current_user.is_admin %}<a href="{{ url_for('account_password') }}">비밀번호 변경</a>{% endif %}</div>
 <form method="post" action="{{ url_for('logout') }}" class="side-logout-form">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 <button type="submit" class="side-logout">
