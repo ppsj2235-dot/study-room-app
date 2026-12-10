@@ -82,6 +82,7 @@ def qr_svg():
 _CONSENT_EXEMPT = {
     "consent", "logout", "privacy", "install", "static",
     "pwa_manifest", "pwa_sw", "pwa_icon", "login", "push_subscribe", "push_unsubscribe",
+    "account_password",  # 임시 비밀번호 변경 화면 (동의 화면보다 먼저 나옴)
 }
 
 _vapid_lock = threading.Lock()
