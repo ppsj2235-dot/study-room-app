@@ -6,22 +6,24 @@
   /admin/students/template.xlsx 일괄 등록 양식 내려받기 (0번 줄은 예시)
   /admin/students/import        양식 업로드 처리
   /admin/students/export.csv    학생 코드 목록 내려받기 (구글시트에 붙여넣기용)
-학부모 화면
-  /account/password             비밀번호 변경 (임시 비밀번호로 처음 로그인하면 반드시 변경)
+학부모·관리자 화면
+  /account/password             비밀번호 변경 (관리자는 아이디도 변경 가능)
 
 일괄 등록 규칙
   - 아이디 = 학생 이름 (같은 이름이 이미 있으면 '이름_학생코드')
   - 처음 비밀번호 = 생년월일 8자리(YYYYMMDD). 생년월일은 비밀번호를 만드는 데만 쓰고
-    저장하지 않으며, 첫 로그인 때 학부모가 직접 새 비밀번호로 바꿔야 합니다.
+    저장하지 않습니다. 임시 비밀번호는 14일 안에 학부모가 직접 새 비밀번호로 바꿔야 하고,
+    바꾸기 전까지 로그인하면 안내 팝업이 나옵니다. 14일이 지나면 계정이 잠깁니다.
   - 같은 학년에 같은 이름이 이미 있으면 건너뜁니다. (같은 파일을 두 번 올려도 중복 등록 방지)
     진짜 동명이인이면 양식의 '동명이인' 칸에 O 를 적으면 등록됩니다.
 """
 import csv
 import io
+import math
 import re
 import threading
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 from flask import (
     flash,
@@ -30,6 +32,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
 
@@ -39,9 +42,11 @@ import models_students as ms
 MAX_UPLOAD_BYTES = 1024 * 1024
 MAX_ROWS = 300
 
-# 임시 비밀번호 상태에서도 열 수 있는 화면 (이 밖의 화면은 비밀번호 변경 화면으로 보냄)
-_PASSWORD_GATE_EXEMPT = {
-    "account_password", "logout", "login", "static",
+KST = timezone(timedelta(hours=9))
+
+# 임시 비밀번호 기한이 지난(잠긴) 계정도 열 수 있는 화면
+_LOCK_GATE_EXEMPT = {
+    "logout", "login", "static",
     "pwa_manifest", "pwa_sw", "pwa_icon", "privacy", "install",
 }
 
@@ -334,6 +339,11 @@ def _clear_fails(key):
         _FAILS.pop(key, None)
 
 
+def clear_fails_for(username):
+    """관리자가 2차 비밀번호로 잠금을 풀 때 쓰는 함수 (security.py에서 호출)."""
+    _clear_fails("u:" + str(username).strip().lower())
+
+
 # ---------------------------------------------------------------------------
 # 라우트 등록
 # ---------------------------------------------------------------------------
@@ -351,8 +361,14 @@ def register(app, *, login_required, admin_required, check_csrf):
     def throttle_login():
         if request.endpoint == "login" and request.method == "POST":
             if _recent_fails(_login_key()) >= LOGIN_MAX_FAILS:
-                flash("로그인 시도가 너무 많았어요. 15분 뒤에 다시 시도해 주세요.", "error")
-                return render_template("login.html"), 429
+                username = request.form.get("username", "").strip()
+                target = models.get_user_by_username(username) if username else None
+                # 관리자 아이디가 잠겼을 때만 2차 비밀번호로 푸는 칸을 보여줍니다.
+                return render_template(
+                    "login_locked.html",
+                    username=username,
+                    show_unlock=bool(target and target.is_admin),
+                ), 429
         return None
 
     @app.after_request
@@ -364,46 +380,114 @@ def register(app, *, login_required, admin_required, check_csrf):
                 _clear_fails(_login_key())
         return resp
 
-    # ---- 임시 비밀번호 상태면 비밀번호 변경 화면으로 ----
+    # ---- 비밀번호가 바뀌면 그 전에 로그인해 둔 다른 기기의 로그인은 풀리게 함 ----
     @app.before_request
-    def require_password_change():
+    def check_session_stamp():
+        user = g.get("user")
+        if user is None or request.endpoint == "static":
+            return None
+        tag = user.password_hash[-16:]
+        seen = session.get("pwtag")
+        if seen is None:
+            session["pwtag"] = tag
+            return None
+        if seen != tag:
+            session.clear()
+            flash("비밀번호가 바뀌어서 다시 로그인해야 해요.", "error")
+            return redirect(url_for("login"))
+        return None
+
+    # ---- 임시 비밀번호를 14일 안에 안 바꾸면 계정 잠금 ----
+    @app.before_request
+    def enforce_temp_password_expiry():
         user = g.get("user")
         if user is None or user.is_admin or not user.must_change_password:
             return None
-        if request.endpoint in _PASSWORD_GATE_EXEMPT or request.endpoint is None:
+        if request.endpoint in _LOCK_GATE_EXEMPT or request.endpoint is None:
             return None
-        return redirect(url_for("account_password"))
+        if user.temp_password_at is None:
+            ms.start_temp_clock(user.id)  # 시작 시각이 비어 있던 예전 계정은 지금부터 14일
+            return None
+        if ms.temp_days_left(user.temp_password_at) <= 0:
+            session.clear()
+            flash(
+                f"임시 비밀번호 사용 기간({ms.TEMP_DAYS}일)이 지나 계정이 잠겼어요. 공부방에 문의해 주세요.",
+                "error",
+            )
+            return redirect(url_for("login"))
+        return None
+
+    # ---- 화면에 넘겨주는 값: 비밀번호 변경 안내 팝업, 관리자용 잠긴 계정 수 ----
+    @app.context_processor
+    def inject_account_notices():
+        out = {"pw_notice": False, "pw_days_left": None, "locked_temp_count": 0}
+        user = g.get("user")
+        if user is None:
+            return out
+        endpoint = request.endpoint
+        if user.is_admin:
+            if endpoint in ("admin_dashboard", "admin_students", "admin_students_import"):
+                try:
+                    out["locked_temp_count"] = ms.count_locked()
+                except Exception:
+                    pass
+            return out
+        # 임시 비밀번호를 쓰는 동안은 로그인할 때, 그리고 하루에 한 번 안내 팝업을 보여줍니다.
+        if user.must_change_password and endpoint in ("parent_dashboard", "parent_scores"):
+            today = datetime.now(KST).strftime("%Y-%m-%d")
+            left = ms.temp_days_left(user.temp_password_at)
+            if left is not None and left > 0 and session.get("pw_notice_day") != today:
+                session["pw_notice_day"] = today
+                out["pw_notice"] = True
+                out["pw_days_left"] = max(1, math.ceil(left))
+        return out
 
     @app.route("/account/password", methods=["GET", "POST"])
     @login_required
     def account_password():
-        if g.user.is_admin:
-            return redirect(url_for("index"))
-        forced = g.user.must_change_password
+        is_admin = g.user.is_admin
+        min_len = 10 if is_admin else 6
+        forced = (not is_admin) and g.user.must_change_password
         if request.method == "POST":
             check_csrf()
             current = request.form.get("current_password", "")
             new1 = request.form.get("new_password", "")
             new2 = request.form.get("new_password2", "")
+            new_username = request.form.get("new_username", "").strip() if is_admin else ""
             errors = []
             if not models.verify_password(g.user, current):
                 errors.append("현재 비밀번호가 맞지 않아요.")
-            if len(new1) < 6:
-                errors.append("새 비밀번호는 6자 이상으로 정해주세요.")
+            if len(new1) < min_len:
+                errors.append(f"새 비밀번호는 {min_len}자 이상으로 정해주세요.")
             elif len(set(new1)) == 1:
                 errors.append("같은 글자만 반복한 비밀번호는 쓸 수 없어요.")
+            elif is_admin and not (re.search(r"[A-Za-z]", new1) and re.search(r"\d", new1)):
+                errors.append("관리자 비밀번호는 영문과 숫자를 모두 포함해 주세요.")
             if new1 != new2:
                 errors.append("새 비밀번호 두 칸이 서로 달라요.")
             if new1 and new1 == current:
                 errors.append("지금 비밀번호와 다른 비밀번호로 정해주세요.")
+            rename = bool(new_username) and new_username != g.user.username
+            if rename:
+                if len(new_username) < 4:
+                    errors.append("새 아이디는 4자 이상으로 정해주세요.")
+                elif models.username_exists(new_username):
+                    errors.append("이미 사용 중인 아이디예요.")
             if errors:
                 for e in errors:
                     flash(e, "error")
-                return render_template("account_password.html", forced=forced), 400
+                return render_template(
+                    "account_password.html", forced=forced, is_admin=is_admin, min_len=min_len
+                ), 400
             ms.set_password(g.user.id, new1)
-            flash("비밀번호가 변경되었어요.", "success")
+            if rename:
+                ms.set_username(g.user.id, new_username)
+            # 지금 쓰고 있는 기기는 계속 로그인 상태로 두고, 다른 기기의 옛 로그인은 풀리게 합니다.
+            fresh = models.get_user_by_id(g.user.id)
+            session["pwtag"] = fresh.password_hash[-16:]
+            flash("비밀번호가 변경되었어요." + (" 아이디도 바뀌었어요." if rename else ""), "success")
             return redirect(url_for("index"))
-        return render_template("account_password.html", forced=forced)
+        return render_template("account_password.html", forced=forced, is_admin=is_admin, min_len=min_len)
 
     # ---- 관리자: 학생 코드 목록 / 일괄 등록 ----
     @app.route("/admin/students")
@@ -449,9 +533,7 @@ def register(app, *, login_required, admin_required, check_csrf):
         w = csv.writer(buf)
         w.writerow(["학생코드", "학년", "학생이름", "아이디", "학부모이름", "비밀번호 상태", "등록일"])
         for s in ms.list_students():
-            state = ""
-            if s["user_id"]:
-                state = "변경 전(임시)" if s["must_change_password"] else "변경 완료"
+            state = s["pw_label"] if s["user_id"] else ""
             w.writerow([
                 s["code"], s["grade"] or "", s["name"], s["username"] or "",
                 s["parent_name"] or "", state, str(s["created_at"] or "")[:10],
