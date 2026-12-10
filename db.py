@@ -156,6 +156,16 @@ def db_cursor(commit=False):
 _PK = "SERIAL PRIMARY KEY" if IS_PG else "INTEGER PRIMARY KEY AUTOINCREMENT"
 
 
+def _add_column(cur, table, column, decl):
+    """이미 운영 중인 DB에도 안전하게 컬럼을 하나 추가합니다. (이미 있으면 아무 일도 안 함)"""
+    if IS_PG:
+        cur.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {decl}")
+        return
+    cur.execute(f"PRAGMA table_info({table})")
+    if column not in [r["name"] for r in cur.fetchall()]:
+        cur.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+
+
 def init_db():
     with db_cursor(commit=True) as cur:
         cur.execute(
@@ -333,3 +343,23 @@ def init_db():
             )
             """
         )
+
+        # ---- 학생 고유 코드 ----
+        # 학생 한 명당 한 줄. 코드(NR+연도2자리+순번3자리)는 한 번 부여되면 이름·학년이
+        # 바뀌어도, 계정이 삭제되어도 바뀌거나 다른 학생에게 재사용되지 않습니다.
+        # (그래서 학생 행은 지우지 않고, 그만둔 학생은 status로만 구분합니다)
+        cur.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS students (
+                id {_PK},
+                code TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
+                grade TEXT,
+                status TEXT NOT NULL DEFAULT 'active',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        # 학부모 계정이 어느 학생(코드)의 자료를 보는지 / 임시 비밀번호로 로그인 중인지
+        _add_column(cur, "users", "student_code", "TEXT")
+        _add_column(cur, "users", "must_change_password", "INTEGER NOT NULL DEFAULT 0")
