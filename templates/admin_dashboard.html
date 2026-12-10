@@ -56,10 +56,19 @@
 <input type="text" name="name" required />
 </label>
 <label>
-학생(자녀) 이름 <span class="optional">(선택)</span>
-<input type="text" name="student_name" />
+학생(자녀) 이름
+<input type="text" name="student_name" required />
+</label>
+<label>
+학년
+<input type="number" name="grade" min="1" max="12" required placeholder="예: 3" />
 </label>
 </div>
+<label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:400;">
+<input type="checkbox" name="same_name_ok" value="1" style="width:auto;" />
+같은 학년에 같은 이름의 학생이 이미 있지만 다른 학생(동명이인)이에요
+</label>
+<p class="muted" style="margin:10px 0 0;">학생 코드(NR26001 형식)는 계정을 만들 때 자동으로 부여돼요. 여러 명은 왼쪽 메뉴 <a href="{{ url_for('admin_students') }}">학생 관리</a>에서 엑셀로 한 번에 등록할 수 있어요.</p>
 <button type="submit" class="btn btn-primary" style="margin-top:22px;">계정 생성</button>
 </form>
 </section>
@@ -77,6 +86,7 @@
 <tr>
 <th>학부모</th>
 <th>학생 이름</th>
+<th>학생 코드</th>
 <th>가입일</th>
 <th>비밀번호 재설정</th>
 <th>삭제</th>
@@ -95,6 +105,7 @@
 </div>
 </td>
 <td>{{ p.student_name or '-' }}</td>
+<td>{{ p.student_code or '-' }}</td>
 <td>{{ p.created_at }}</td>
 <td>
 <form method="post" action="{{ url_for('reset_parent_password', user_id=p.id) }}" class="inline-form reset-form">
