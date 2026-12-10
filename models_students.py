@@ -6,7 +6,9 @@
   다른 학생에게 다시 쓰이지도 않습니다. (학생 행을 지우지 않기 때문에 순번이 항상 이어집니다)
 - 코드는 관리자 화면에서만 보여주고, 학부모 화면에는 내보내지 않습니다.
 """
+import math
 import re
+import time
 from datetime import datetime, timedelta, timezone
 
 from werkzeug.security import generate_password_hash
@@ -16,6 +18,9 @@ from db import db_cursor
 
 KST = timezone(timedelta(hours=9))
 CODE_PREFIX = "NR"
+
+# 임시 비밀번호(생년월일)를 바꾸지 않아도 되는 기간. 이 기간이 지나면 계정이 잠깁니다.
+TEMP_DAYS = 14
 
 
 def _year2():
@@ -103,20 +108,80 @@ def list_students():
             """
             SELECT s.code, s.name, s.grade, s.status, s.created_at,
                    u.id AS user_id, u.username, u.name AS parent_name,
-                   u.must_change_password AS must_change_password
+                   u.must_change_password AS must_change_password,
+                   u.temp_password_at AS temp_password_at
             FROM students s
             LEFT JOIN users u ON u.student_code = s.code AND u.role = 'parent'
             ORDER BY s.code, u.id
             """
         )
-        return [dict(r) for r in cur.fetchall()]
+        rows = [dict(r) for r in cur.fetchall()]
+    for r in rows:
+        r["pw_label"] = pw_label(r["must_change_password"], r["temp_password_at"])
+    return rows
+
+
+def temp_days_left(temp_at):
+    """임시 비밀번호 기한이 며칠(소수) 남았는지. 시작 시각이 없으면 None."""
+    if not temp_at:
+        return None
+    return TEMP_DAYS - (time.time() - int(temp_at)) / 86400
+
+
+def pw_label(must_change, temp_at):
+    """관리자 화면에 보여줄 비밀번호 상태 문구."""
+    if not must_change:
+        return "변경 완료"
+    left = temp_days_left(temp_at)
+    if left is None:
+        return "변경 전(임시)"
+    if left <= 0:
+        return "잠김(기한 지남)"
+    return f"변경 전(임시, {math.ceil(left)}일 남음)"
+
+
+def count_locked():
+    """임시 비밀번호를 바꾸지 않아 기한이 지난(잠긴) 학부모 계정 수."""
+    cutoff = int(time.time()) - TEMP_DAYS * 86400
+    with db_cursor() as cur:
+        cur.execute(
+            """
+            SELECT COUNT(*) AS n FROM users
+            WHERE role = 'parent' AND must_change_password = 1
+              AND temp_password_at IS NOT NULL AND temp_password_at < ?
+            """,
+            (cutoff,),
+        )
+        row = cur.fetchone()
+        return int(row["n"]) if row else 0
+
+
+def start_temp_clock(user_id):
+    """예전에 만든 임시 비밀번호 계정(시작 시각이 비어 있는 계정)에 14일 시계를 지금부터 시작."""
+    with db_cursor(commit=True) as cur:
+        cur.execute(
+            "UPDATE users SET temp_password_at = ? WHERE id = ? AND temp_password_at IS NULL",
+            (int(time.time()), user_id),
+        )
+
+
+def any_admin_exists():
+    with db_cursor() as cur:
+        cur.execute("SELECT 1 AS x FROM users WHERE role = 'admin'")
+        return cur.fetchone() is not None
+
+
+def set_username(user_id, new_username):
+    with db_cursor(commit=True) as cur:
+        cur.execute("UPDATE users SET username = ? WHERE id = ?", (new_username, user_id))
 
 
 def mark_must_change(user_id, flag=True):
+    """임시 비밀번호 상태로 표시(관리자가 비밀번호를 재설정했을 때). 14일 시계도 새로 시작합니다."""
     with db_cursor(commit=True) as cur:
         cur.execute(
-            "UPDATE users SET must_change_password = ? WHERE id = ?",
-            (1 if flag else 0, user_id),
+            "UPDATE users SET must_change_password = ?, temp_password_at = ? WHERE id = ?",
+            (1 if flag else 0, int(time.time()) if flag else None, user_id),
         )
 
 
@@ -124,7 +189,7 @@ def set_password(user_id, new_password):
     """학부모가 직접 비밀번호를 바꿀 때: 새 비밀번호 저장 + 임시 비밀번호 표시 해제."""
     with db_cursor(commit=True) as cur:
         cur.execute(
-            "UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?",
+            "UPDATE users SET password_hash = ?, must_change_password = 0, temp_password_at = NULL WHERE id = ?",
             (generate_password_hash(new_password), user_id),
         )
 
