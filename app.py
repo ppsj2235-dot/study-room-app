@@ -27,7 +27,9 @@ import models
 import models_newsletter as nl
 import models_report as rpt
 import models_scores as scores
+import models_students as ms
 import pwa
+import students
 from content_bank import suggest_director_message, suggest_quote
 from db import init_db
 from newsletter_calendar import parse_day_ranges
@@ -225,6 +227,8 @@ def create_parent():
     password = request.form.get("password", "")
     name = request.form.get("name", "").strip()
     student_name = request.form.get("student_name", "").strip()
+    grade = students.parse_grade(request.form.get("grade"))
+    same_name_ok = request.form.get("same_name_ok") == "1"
 
     errors = []
     if not username:
@@ -235,20 +239,40 @@ def create_parent():
         errors.append("비밀번호는 4자 이상 입력해주세요.")
     if not name:
         errors.append("학부모 이름을 입력해주세요.")
+    if not student_name:
+        errors.append("학생(자녀) 이름을 입력해주세요.")
+    if grade is None:
+        errors.append("학생 학년을 1~12 사이 숫자로 입력해주세요.")
+    if student_name and grade is not None and not same_name_ok:
+        existing = ms.find_same(student_name, grade)
+        if existing:
+            errors.append(
+                f"같은 학년에 같은 이름의 학생이 이미 있어요 (학생 코드 {existing}). "
+                "다른 학생(동명이인)이 맞다면 '동명이인이 맞아요'에 체크해주세요."
+            )
 
     if errors:
         for e in errors:
             flash(e, "error")
         return redirect(url_for("admin_dashboard"))
 
-    models.create_user(
-        username=username,
-        password=password,
-        role="parent",
-        name=name,
-        student_name=student_name or None,
-    )
-    flash(f"학부모 계정 '{username}' 이(가) 생성되었습니다.", "success")
+    # 학생 코드는 여기서 자동으로 부여됩니다. 관리자가 준 비밀번호는 임시로 보고,
+    # 학부모가 처음 로그인할 때 새 비밀번호로 바꾸게 합니다.
+    code = ms.create_student(student_name, grade)
+    try:
+        models.create_user(
+            username=username,
+            password=password,
+            role="parent",
+            name=name,
+            student_name=student_name,
+            student_code=code,
+            must_change=True,
+        )
+    except Exception:
+        ms.delete_student(code)
+        raise
+    flash(f"학부모 계정 '{username}' 이(가) 생성되었습니다. (학생 코드 {code})", "success")
     return redirect(url_for("admin_dashboard"))
 
 @app.route("/admin/parents/<int:user_id>/delete", methods=["POST"])
@@ -268,6 +292,7 @@ def reset_parent_password(user_id):
         flash("비밀번호는 4자 이상 입력해주세요.", "error")
         return redirect(url_for("admin_dashboard"))
     models.reset_password(user_id, new_password)
+    ms.mark_must_change(user_id)  # 관리자가 정해준 임시 비밀번호이므로 다음 로그인 때 바꾸게 함
     flash("비밀번호가 재설정되었습니다.", "success")
     return redirect(url_for("admin_dashboard"))
 
@@ -871,6 +896,15 @@ def forbidden(e):
 @app.errorhandler(404)
 def not_found(e):
     return render_template("error.html", code=404, message="페이지를 찾을 수 없습니다."), 404
+
+# 학생 코드 / 일괄 등록 / 비밀번호 변경 / 로그인 시도 제한 (students.py 참고)
+# 동의 화면(pwa.py)보다 먼저 등록해서, 임시 비밀번호 변경이 가장 먼저 나오게 합니다.
+students.register(
+    app,
+    login_required=login_required,
+    admin_required=admin_required,
+    check_csrf=check_csrf,
+)
 
 # 홈 화면 추가(앱) / 푸시 알림 / 개인정보 동의 기능 연결 (pwa.py 참고)
 pwa.register(
