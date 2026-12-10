@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}학생 관리 - {{ academy_name }}{% endblock %}
+{% block content %}
+
+<div class="topline">
+<div>
+<div class="greet-kicker">Students</div>
+<h1 class="greet-h1 serif">학생 관리</h1>
+<div class="greet-date">학생 코드는 관리자만 볼 수 있어요. 학부모 화면에는 나오지 않습니다.</div>
+</div>
+</div>
+
+{% if result %}
+<section class="card">
+<div class="card-title-row"><div class="card-title"><h2>등록 결과</h2></div></div>
+<p>
+<strong>{{ result.created|length }}명</strong> 등록됨
+{% if result.skipped %} · <strong style="color:#b3261e;">{{ result.skipped|length }}줄</strong> 건너뜀{% endif %}
+</p>
+{% if result.created %}
+<table class="table">
+<thead><tr><th>학생 코드</th><th>학년</th><th>학생 이름</th><th>아이디</th><th>학부모</th></tr></thead>
+<tbody>
+{% for c in result.created %}
+<tr>
+<td><strong>{{ c.code }}</strong></td>
+<td>{{ c.grade }}학년</td>
+<td>{{ c.name }}</td>
+<td>{{ c.username }}{% if c.renamed %} <span class="muted">(동명이인이라 코드가 붙었어요 — 학부모님께 이 아이디로 안내해 주세요)</span>{% endif %}</td>
+<td>{{ c.parent_name }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+<p class="muted" style="margin-top:12px;">처음 비밀번호는 각 학생의 <strong>생년월일 8자리</strong>예요. 학부모님이 처음 로그인하면 새 비밀번호로 바꾸게 됩니다.</p>
+{% endif %}
+{% if result.skipped %}
+<h3 style="margin:22px 0 8px;font-size:15px;">건너뛴 줄</h3>
+<table class="table">
+<thead><tr><th>줄</th><th>학생 이름</th><th>이유</th></tr></thead>
+<tbody>
+{% for s in result.skipped %}
+<tr><td>{{ s.row }}</td><td>{{ s.name }}</td><td>{{ s.reason }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+<div class="card-title-row"><div class="card-title"><h2>학생 일괄 등록</h2></div></div>
+<p class="muted" style="margin:-10px 0 16px;">
+엑셀 양식에 학생을 적어서 올리면 계정과 학생 코드가 한 번에 만들어져요.
+아이디는 학생 이름, 처음 비밀번호는 생년월일 8자리(예: 20160315)입니다.
+</p>
+<p style="margin-bottom:16px;">
+<a class="btn" href="{{ url_for('admin_students_template') }}">양식 내려받기 (.xlsx)</a>
+</p>
+<form method="post" action="{{ url_for('admin_students_import') }}" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+<div class="form-row">
+<label>
+작성한 양식 파일 (.xlsx 또는 .csv)
+<input type="file" name="file" accept=".xlsx,.csv" required />
+</label>
+</div>
+<button type="submit" class="btn btn-primary" style="margin-top:18px;">올려서 등록하기</button>
+</form>
+</section>
+
+<section class="card">
+<div class="card-title-row">
+<div class="card-title"><h2>학생 코드 목록 <span class="count">({{ students|length }}명)</span></h2></div>
+<a class="btn btn-small" href="{{ url_for('admin_students_export') }}">CSV 내려받기</a>
+</div>
+<p class="muted" style="margin:-10px 0 14px;">CSV를 내려받아 구글시트에 붙여넣거나 [파일 → 가져오기]로 열면 구글시트에서도 볼 수 있어요.</p>
+{% if students %}
+<input type="search" id="student-filter" placeholder="코드·이름·아이디로 찾기" style="margin-bottom:12px;max-width:320px;" />
+<table class="table" id="student-table">
+<thead>
+<tr><th>학생 코드</th><th>학년</th><th>학생 이름</th><th>아이디</th><th>학부모</th><th>비밀번호</th></tr>
+</thead>
+<tbody>
+{% for s in students %}
+<tr>
+<td><strong>{{ s.code }}</strong></td>
+<td>{{ (s.grade ~ '학년') if s.grade else '-' }}</td>
+<td>{{ s.name }}</td>
+<td>{{ s.username or '계정 없음' }}</td>
+<td>{{ s.parent_name or '-' }}</td>
+<td>{% if s.user_id %}{{ '변경 전(임시)' if s.must_change_password else '변경 완료' }}{% else %}-{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+<script>
+(function () {
+  var box = document.getElementById('student-filter');
+  if (!box) return;
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase();
+    document.querySelectorAll('#student-table tbody tr').forEach(function (tr) {
+      tr.style.display = !q || tr.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+    });
+  });
+})();
+</script>
+{% else %}
+<p class="muted">아직 등록된 학생이 없어요.</p>
+{% endif %}
+</section>
+{% endblock %}
