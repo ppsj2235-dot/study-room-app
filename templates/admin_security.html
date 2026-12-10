@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}보안 설정 - {{ academy_name }}{% endblock %}
+{% block content %}
+
+<div class="topline">
+<div>
+<div class="greet-kicker">Security</div>
+<h1 class="greet-h1 serif">보안 설정</h1>
+<div class="greet-date">관리자 로그인 잠금을 풀 수 있는 2차 비밀번호를 정해요.</div>
+</div>
+</div>
+
+<section class="card" style="max-width:560px;">
+<p style="line-height:1.7;">
+누군가 관리자 아이디로 비밀번호를 여러 번 일부러 틀리면 로그인이 15분 동안 잠겨요.
+이때 로그인 화면에서 <b>2차 비밀번호</b>를 입력하면 잠금이 바로 풀려요. (로그인 자체는 원래 비밀번호가 있어야 해요)
+</p>
+<p class="muted" style="line-height:1.7;margin-top:8px;">
+숫자 4자리도 되지만 6자리 이상을 권해요. 2차 비밀번호를 5번 틀리면 30분 동안 시도가 막혀요.
+현재 상태: <b>{{ '설정됨' if configured else '아직 설정 안 됨' }}</b>
+</p>
+<form method="post" action="{{ url_for('admin_security') }}" style="margin-top:18px;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+<div style="display:flex;flex-direction:column;gap:16px;">
+<label>
+현재 로그인 비밀번호
+<input type="password" name="current_password" autocomplete="current-password" required />
+</label>
+<label>
+2차 비밀번호 <span class="optional">(4자 이상, 로그인 비밀번호와 다르게)</span>
+<input type="password" name="unlock_code" autocomplete="off" minlength="4" required />
+</label>
+<label>
+2차 비밀번호 확인
+<input type="password" name="unlock_code2" autocomplete="off" minlength="4" required />
+</label>
+</div>
+<button type="submit" class="btn btn-primary" style="margin-top:22px;">{{ '2차 비밀번호 바꾸기' if configured else '2차 비밀번호 저장' }}</button>
+</form>
+</section>
+{% endblock %}
