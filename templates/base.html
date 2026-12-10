@@ -63,7 +63,7 @@
 <div class="side-user-role">{{ '원장 · 관리자' if current_user.is_admin else (current_user.student_name ~ ' 학부모' if current_user.student_name else '학부모') }}</div>
 </div>
 </div>
-<div class="side-legal"><a href="{{ url_for('privacy') }}">개인정보처리방침</a><a href="{{ url_for('install') }}">앱 설치 안내</a>{% if not current_user.is_admin %}<a href="{{ url_for('account_password') }}">비밀번호 변경</a>{% endif %}</div>
+<div class="side-legal"><a href="{{ url_for('privacy') }}">개인정보처리방침</a><a href="{{ url_for('install') }}">앱 설치 안내</a><a href="{{ url_for('account_password') }}">비밀번호 변경</a>{% if current_user.is_admin %}<a href="{{ url_for('admin_security') }}">보안 설정</a>{% endif %}</div>
 <form method="post" action="{{ url_for('logout') }}" class="side-logout-form">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 <button type="submit" class="side-logout">
@@ -84,6 +84,9 @@
 {% endif %}
 {% endwith %}
 
+{% if locked_temp_count %}
+<div class="flash flash-error" style="margin-bottom:16px;">임시 비밀번호를 바꾸지 않아 <b>잠긴 학부모 계정이 {{ locked_temp_count }}개</b> 있어요. <a href="{{ url_for('admin_students') }}">학생 관리</a>에서 확인하고, 안내가 필요하면 대시보드에서 비밀번호를 재설정해 주세요.</div>
+{% endif %}
 {% block content %}{% endblock %}
 <div class="main-legal"><a href="{{ url_for('privacy') }}">개인정보처리방침</a> · <a href="{{ url_for('install') }}">앱 설치 안내</a></div>
 </main>
@@ -107,6 +110,25 @@
 <p>&copy; {{ academy_name }} · <a href="{{ url_for('privacy') }}">개인정보처리방침</a> · <a href="{{ url_for('install') }}">앱 설치 안내</a></p>
 </footer>
 </div>
+{% endif %}
+{% if pw_notice %}
+<div id="pw-notice" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,30,25,.55);">
+<div role="dialog" aria-modal="true" aria-labelledby="pw-notice-title" style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:24px 22px;box-shadow:0 20px 50px rgba(0,0,0,.25);">
+<h2 id="pw-notice-title" style="margin:0 0 10px;font-size:19px;">비밀번호를 바꿔주세요</h2>
+<p style="margin:0 0 8px;line-height:1.7;font-size:14.5px;">지금은 공부방에서 받은 <b>임시 비밀번호</b>로 로그인하셨어요.</p>
+<p style="margin:0 0 16px;line-height:1.7;font-size:14.5px;"><b>{{ pw_days_left }}일 안에</b> 새 비밀번호로 바꿔 주세요. 기한이 지나면 계정이 잠겨서 공부방에 문의하셔야 해요.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;">
+<a class="btn btn-primary" href="{{ url_for('account_password') }}">지금 바꾸기</a>
+<button type="button" class="btn" id="pw-notice-close">나중에</button>
+</div>
+</div>
+</div>
+<script>
+document.getElementById('pw-notice-close').addEventListener('click', function () {
+  var box = document.getElementById('pw-notice');
+  if (box) box.remove();
+});
+</script>
 {% endif %}
 </body>
 </html>
