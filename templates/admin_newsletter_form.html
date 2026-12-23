@@ -58,6 +58,27 @@
     {% endif %}
   </section>
 
+  {% set sp = newsletter.special or {} %}
+  <section class="card" id="special">
+    <h2>특강 안내 <span class="optional">(원할 때만 켜세요)</span></h2>
+    <label class="checkbox-label" style="margin-top:6px;">
+      <input type="checkbox" name="special_enabled" value="1" {{ 'checked' if sp.enabled else '' }} />
+      <b>특강 알림장으로 만들기</b> — 알림장 아래쪽의 "성장 포인트 · 가정에서 부탁드립니다" 자리에 특강 안내 한 칸이 대신 나와요.
+    </label>
+    <p class="muted" style="margin-top:6px;">체크를 끄면 원래(이전) 알림장 그대로 나오고, 아래 성장 포인트·가정에서 부탁드립니다 내용이 사용돼요. 특강 내용은 체크를 꺼도 저장돼 있어요.</p>
+    <div class="form-grid" style="margin-top:14px;">
+      <label>칸 제목
+        <input type="text" name="special_title" maxlength="40" value="{{ sp.title or '겨울방학 특강 안내' }}" placeholder="예: 겨울방학 특강 안내" />
+      </label>
+      <label>제목 옆 작은 표시 <span class="optional">(비우면 안 나와요)</span>
+        <input type="text" name="special_badge" maxlength="20" value="{{ sp.badge or '' }}" placeholder="예: 신청 접수중" />
+      </label>
+    </div>
+    <label style="margin-top:14px;">내용 <span class="optional">(줄바꿈 그대로 나와요 · 최대 7줄(5줄 안팎 권장, 길면 글자가 작아져요) · "대상: ..." 처럼 쓰면 콜론 앞 글자가 굵게 나와요)</span>
+      <textarea name="special_body" rows="7" placeholder="대상: 초등 3학년 ~ 중등 3학년&#10;기간: 1월 4일(월) ~ 1월 28일(목)&#10;시간: 월~목 오후 4:00 ~ 5:30&#10;내용: ...&#10;수강료: ...">{{ sp.body or '' }}</textarea>
+    </label>
+  </section>
+
   <section class="card">
     <h2>성장 포인트 <span class="optional">(구성은 고정, 문구만 수정)</span></h2>
     {% for i in range(1, 4) %}
