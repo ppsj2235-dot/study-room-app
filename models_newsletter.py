@@ -37,6 +37,10 @@ DEFAULT_TUITION = {
 
 DEFAULT_CONTACT = {"phone": "", "address": "", "note": ""}
 
+# 특강 안내 칸. enabled 가 켜져 있으면 알림장 아래쪽의 "성장 포인트 / 가정에서 부탁드립니다" 자리에
+# 특강 안내 한 칸이 대신 나옵니다. (끄면 원래 알림장 그대로)
+DEFAULT_SPECIAL = {"enabled": False, "title": "겨울방학 특강 안내", "badge": "", "body": ""}
+
 
 def _row_to_dict(row):
     if row is None:
@@ -84,6 +88,7 @@ def build_default_data(academy_name, year, month, carry_over=None):
         "tip_items": list(DEFAULT_TIP_ITEMS),
         "home_items": [dict(x) for x in DEFAULT_HOME_ITEMS],
         "contact": dict(DEFAULT_CONTACT),
+        "special": dict(DEFAULT_SPECIAL),
         "extra_closed_days": [],
         "extra_open_days": [],
     }
