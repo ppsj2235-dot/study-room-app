@@ -341,6 +341,12 @@ def _parse_newsletter_form(form, existing_qr_data=None):
         "director_message": form.get("director_message", "").strip(),
         "quote_text": form.get("quote_text", "").strip(),
         "quote_author": form.get("quote_author", "").strip(),
+        "special": {
+            "enabled": form.get("special_enabled") == "1",
+            "title": form.get("special_title", "").strip()[:40] or "겨울방학 특강 안내",
+            "badge": form.get("special_badge", "").strip()[:20],
+            "body": form.get("special_body", "").replace("\r\n", "\n").strip()[:1200],
+        },
         "contact": {
             "phone": form.get("contact_phone", "").strip(),
             "address": form.get("contact_address", "").strip(),
