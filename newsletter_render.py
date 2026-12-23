@@ -20,6 +20,56 @@ MONTH_ENG = [
 
 _env = Environment(loader=FileSystemLoader(os.path.join(BASE_DIR, "templates")))
 
+_SNOW_ICON = (
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7" stroke="#FBFAF5" stroke-width="2" stroke-linecap="round"/>'
+    '<path d="M9.5 3.8L12 6l2.5-2.2M9.5 20.2L12 18l2.5 2.2" stroke="#FBFAF5" stroke-width="1.8" '
+    'stroke-linecap="round" stroke-linejoin="round"/></svg>'
+)
+
+
+def _special_context(special):
+    """특강 안내 칸에 들어갈 값. 켜져 있지 않거나 내용이 없으면 None(= 원래 알림장 그대로)."""
+    special = special or {}
+    body = (special.get("body") or "").strip()
+    if not special.get("enabled") or not body:
+        return None
+    lines = []
+    for raw in body.split("\n"):
+        raw = raw.strip()
+        if not raw:
+            continue
+        label, text = "", raw
+        for sep in (":", "："):
+            head, found, tail = raw.partition(sep)
+            if found and 0 < len(head.strip()) <= 10 and tail.strip():
+                label, text = head.strip(), tail.strip()
+                break
+        lines.append({"label": label, "text": text})
+    if not lines:
+        return None
+    lines = lines[:7]  # 칸 높이상 최대 7줄
+    # 줄 수·글자 수에 맞춰 칸 안에 들어가도록 글자 크기를 줄입니다.
+    avail_h, avail_w = 112.0, 800.0
+    size = 14.5
+    while size > 10.0:
+        per_line = max(10, int(avail_w / (size * 1.0)))
+        rows = 0
+        for ln in lines:
+            n = len(ln["text"]) + (6 if ln["label"] else 0)
+            rows += max(1, -(-n // per_line))
+        if rows * size * 1.4 + (len(lines) - 1) * 2 <= avail_h:
+            break
+        size -= 0.5
+    has_label = any(ln["label"] for ln in lines)
+    return {
+        "title": (special.get("title") or "").strip() or "겨울방학 특강 안내",
+        "badge": (special.get("badge") or "").strip(),
+        "lines": lines,
+        "font_size": size,
+        "has_label": has_label,
+    }
+
 
 def _file_to_data_uri(path):
     if not path or not os.path.exists(path):
@@ -209,6 +259,8 @@ def render_flyer_html(newsletter):
             # 즉 QR은 특정 달에만 나오는 게 아니라 모든 알림장에 기본으로 항상 나옴.
             "qr_image": qr_data_uri or DEFAULT_QR_DATA_URI,
         },
+        "special": _special_context(newsletter.get("special")),
+        "icon_snow": _SNOW_ICON,
         "growth_items": newsletter.get("growth_items", []),
         "tip_items": newsletter.get("tip_items", []),
         "director_message": newsletter.get("director_message", ""),
